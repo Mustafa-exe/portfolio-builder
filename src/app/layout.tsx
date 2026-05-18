@@ -63,19 +63,21 @@ export default function RootLayout({
 }>) {
   // Inject Firebase environment variables into the browser at runtime
   // This ensures they're available even if Next.js build-time replacement fails
-  // CRITICAL: Use template literals to ensure proper string escaping
-  const firebaseConfig = {
-    apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || '',
-    authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || '',
-    projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || '',
-    storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET || '',
-    messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || '',
-    appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID || '',
-    measurementId: process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID || ''
-  };
-
-  // Create inline script that runs BEFORE any client-side code
-  const firebaseEnvScript = `window.__FIREBASE_ENV__=${JSON.stringify(firebaseConfig)};`;
+  // CRITICAL: Read from process.env directly in the server component
+  const firebaseEnvScript = `
+    (function() {
+      window.__FIREBASE_ENV__ = {
+        apiKey: "${process.env.NEXT_PUBLIC_FIREBASE_API_KEY || ''}",
+        authDomain: "${process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || ''}",
+        projectId: "${process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || ''}",
+        storageBucket: "${process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET || ''}",
+        messagingSenderId: "${process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || ''}",
+        appId: "${process.env.NEXT_PUBLIC_FIREBASE_APP_ID || ''}",
+        measurementId: "${process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID || ''}"
+      };
+      console.log('[Firebase Env Injection] window.__FIREBASE_ENV__ set:', window.__FIREBASE_ENV__);
+    })();
+  `.trim();
 
   return (
     <html
