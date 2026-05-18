@@ -21,7 +21,10 @@ export default function LoginPage() {
     try {
       if (!auth) {
         const missing = missingFirebaseEnv.length > 0 ? ` Missing: ${missingFirebaseEnv.join(', ')}.` : ''
-        setError(`Firebase is not configured.${missing} Set the env vars in .env.local or Vercel, then redeploy.`)
+        const troubleshooting = missingFirebaseEnv.length > 0 
+          ? ' Check: (1) .env.local exists with NEXT_PUBLIC_FIREBASE_* variables, (2) dev server was restarted after adding .env.local, (3) for Vercel: environment variables are set in dashboard.'
+          : ''
+        setError(`Firebase is not configured.${missing}${troubleshooting}`)
         return
       }
       await signInWithEmailAndPassword(auth, email, password)
