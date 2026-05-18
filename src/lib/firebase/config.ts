@@ -29,18 +29,21 @@ declare global {
  * injected at runtime via an inline script in the root layout.
  * 
  * Priority:
- * 1. Build-time replaced process.env value (preferred for performance)
- * 2. Runtime window.__FIREBASE_ENV__ value (fallback for when build-time replacement fails)
+ * 1. Runtime window.__FIREBASE_ENV__ value (most reliable on Vercel)
+ * 2. Build-time replaced process.env value (fallback)
  */
 function getEnvVar(processEnvValue: string | undefined, runtimeKey: keyof NonNullable<Window['__FIREBASE_ENV__']>): string | undefined {
-  // Try build-time replaced value first
-  if (processEnvValue) {
-    return processEnvValue
+  // Try runtime injected value first (only available in browser)
+  if (typeof window !== 'undefined' && window.__FIREBASE_ENV__) {
+    const runtimeValue = window.__FIREBASE_ENV__[runtimeKey]
+    if (runtimeValue) {
+      return runtimeValue
+    }
   }
   
-  // Fallback to runtime injected value (only available in browser)
-  if (typeof window !== 'undefined' && window.__FIREBASE_ENV__) {
-    return window.__FIREBASE_ENV__[runtimeKey]
+  // Fallback to build-time replaced value
+  if (processEnvValue) {
+    return processEnvValue
   }
   
   return undefined
@@ -62,7 +65,12 @@ if (process.env.NODE_ENV === 'development') {
   console.log('  NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN:', authDomain ? 'defined' : 'undefined')
   console.log('  NEXT_PUBLIC_FIREBASE_PROJECT_ID:', projectId ? 'defined' : 'undefined')
   console.log('  NEXT_PUBLIC_FIREBASE_APP_ID:', appId ? 'defined' : 'undefined')
-  console.log('  Source:', process.env.NEXT_PUBLIC_FIREBASE_API_KEY ? 'build-time (process.env)' : (typeof window !== 'undefined' && window.__FIREBASE_ENV__ ? 'runtime (window.__FIREBASE_ENV__)' : 'not available'))
+  const hasWindowEnv = typeof window !== 'undefined' && window.__FIREBASE_ENV__
+  const hasProcessEnv = !!process.env.NEXT_PUBLIC_FIREBASE_API_KEY
+  console.log('  Source:', hasWindowEnv ? 'runtime (window.__FIREBASE_ENV__)' : (hasProcessEnv ? 'build-time (process.env)' : 'not available'))
+  if (hasWindowEnv) {
+    console.log('  window.__FIREBASE_ENV__:', window.__FIREBASE_ENV__)
+  }
 }
 
 const requiredEnv = [
