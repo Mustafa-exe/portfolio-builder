@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createUserWithEmailAndPassword } from 'firebase/auth'
-import { auth } from '@/lib/firebase/config'
+import { auth, missingFirebaseEnv } from '@/lib/firebase/config'
 import { Sparkles, ArrowRight, GitBranch } from 'lucide-react'
 
 export default function SignupPage() {
@@ -20,7 +20,8 @@ export default function SignupPage() {
     setError(null)
     try {
       if (!auth) {
-        setError('Firebase is not configured. Set NEXT_PUBLIC_FIREBASE_* in .env.local and restart the dev server.')
+        const missing = missingFirebaseEnv.length > 0 ? ` Missing: ${missingFirebaseEnv.join(', ')}.` : ''
+        setError(`Firebase is not configured.${missing} Set the env vars in .env.local or Vercel, then redeploy.`)
         return
       }
       await createUserWithEmailAndPassword(auth, email, password)
